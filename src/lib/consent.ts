@@ -24,7 +24,12 @@ interface StoredConsent extends ConsentState {
 }
 
 function isBrowser(): boolean {
-  return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+  try {
+    return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+  } catch {
+    // Navegador que bloqueia o armazenamento lança só de ler a propriedade.
+    return false;
+  }
 }
 
 function isExpired(timestamp: string): boolean {

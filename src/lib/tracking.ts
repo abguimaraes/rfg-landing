@@ -13,7 +13,7 @@ import { isProductionSite } from '@/lib/environment';
 
 /**
  * Dispara um evento de tracking nas plataformas configuradas.
- * - GA4: sempre que carregado (gated por consent analytics no carregamento).
+ * - GA4: somente com consent analytics aceito, no carregamento e em cada envio.
  * - Meta Pixel: somente eventos de conversão e com consent marketing aceito.
  * - Vercel Analytics: passa-through.
  * - Em dev/preview: `console.debug` em vez de chamadas reais.
@@ -29,8 +29,8 @@ export function trackEvent<E extends EventName>(name: E, params: EventParams[E])
     return;
   }
 
-  // GA4
-  if (typeof window.gtag === 'function') {
+  // GA4: confere a cada envio, porque o script segue na memória depois de uma recusa.
+  if (typeof window.gtag === 'function' && hasConsent('analytics')) {
     window.gtag('event', name, params as Record<string, unknown>);
   }
 

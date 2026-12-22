@@ -26,7 +26,8 @@ export function GoogleAnalytics({ gaId }: GoogleAnalyticsProps) {
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === CONSENT_STORAGE_KEY) evaluate();
+      // `key` nulo: outra aba limpou o armazenamento inteiro.
+      if (event.key === null || event.key === CONSENT_STORAGE_KEY) evaluate();
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('rfg-consent-change', evaluate);

@@ -58,7 +58,8 @@ export function MetaPixelEvents() {
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === CONSENT_STORAGE_KEY) evaluate();
+      // `key` nulo: outra aba limpou o armazenamento inteiro.
+      if (event.key === null || event.key === CONSENT_STORAGE_KEY) evaluate();
     };
     const onCustom = (): void => evaluate();
     window.addEventListener('storage', onStorage);
