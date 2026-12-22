@@ -79,6 +79,36 @@ describe('medição em produção fora da Vercel', () => {
     expect(window.gtag).toHaveBeenCalledTimes(1);
   });
 
+  it('envio automático do Google e do Pixel desliga na recusa e volta no novo aceite', () => {
+    const decidir = (sim: boolean): void =>
+      act(() => {
+        setConsent({ analytics: sim, marketing: sim });
+        window.dispatchEvent(new CustomEvent('rfg-consent-change'));
+      });
+    const desligado = (): unknown =>
+      (window as unknown as Record<string, unknown>)['ga-disable-G-TESTE'];
+    setConsent({ analytics: true, marketing: true });
+    render(
+      <>
+        <GoogleAnalytics gaId="G-TESTE" />
+        <MetaPixel pixelId="123" />
+      </>,
+    );
+    expect(desligado()).toBe(false);
+    const fbq = vi.fn();
+    window.fbq = fbq as unknown as typeof window.fbq;
+    try {
+      decidir(false);
+      expect(desligado()).toBe(true);
+      expect(fbq).toHaveBeenLastCalledWith('consent', 'revoke');
+      decidir(true);
+      expect(desligado()).toBe(false);
+      expect(fbq).toHaveBeenLastCalledWith('consent', 'grant');
+    } finally {
+      delete window.fbq;
+    }
+  });
+
   it.each([
     ['GA4', <GoogleAnalytics key="g" gaId="G-TESTE" />],
     ['Meta Pixel', <MetaPixel key="m" pixelId="123" />],

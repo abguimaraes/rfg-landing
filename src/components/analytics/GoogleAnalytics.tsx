@@ -22,7 +22,15 @@ export function GoogleAnalytics({ gaId }: GoogleAnalyticsProps) {
   const [allowed, setAllowed] = useState<boolean>(false);
 
   useEffect(() => {
-    const evaluate = (): void => setAllowed(isProductionSite() && hasConsent('analytics'));
+    const evaluate = (): void => {
+      const permitido = isProductionSite() && hasConsent('analytics');
+      // Desmontar o <Script> não para o gtag já carregado, que envia eventos
+      // sozinho (rolagem, saída). Esta é a chave oficial do Google para isso.
+      if (gaId) {
+        (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = !permitido;
+      }
+      setAllowed(permitido);
+    };
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
@@ -35,7 +43,7 @@ export function GoogleAnalytics({ gaId }: GoogleAnalyticsProps) {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('rfg-consent-change', evaluate);
     };
-  }, []);
+  }, [gaId]);
 
   if (!gaId || !allowed) return null;
 

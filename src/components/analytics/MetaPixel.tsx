@@ -21,7 +21,14 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   const [allowed, setAllowed] = useState<boolean>(false);
 
   useEffect(() => {
-    const evaluate = (): void => setAllowed(isProductionSite() && hasConsent('marketing'));
+    const evaluate = (): void => {
+      const permitido = isProductionSite() && hasConsent('marketing');
+      // Pixel já carregado segue na memória: pausa na recusa, retoma no aceite.
+      if (typeof window.fbq === 'function') {
+        window.fbq('consent', permitido ? 'grant' : 'revoke');
+      }
+      setAllowed(permitido);
+    };
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
