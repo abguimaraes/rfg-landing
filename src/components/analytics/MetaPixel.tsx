@@ -3,6 +3,7 @@
 import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import { hasConsent, CONSENT_STORAGE_KEY } from '@/lib/consent';
+import { isProductionSite } from '@/lib/environment';
 
 export interface MetaPixelProps {
   /** Meta Pixel ID — string numérica do Business Manager. */
@@ -20,11 +21,19 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   const [allowed, setAllowed] = useState<boolean>(false);
 
   useEffect(() => {
-    const evaluate = (): void => setAllowed(hasConsent('marketing'));
+    const evaluate = (): void => {
+      const permitido = isProductionSite() && hasConsent('marketing');
+      // Pixel já carregado segue na memória: pausa na recusa, retoma no aceite.
+      if (typeof window.fbq === 'function') {
+        window.fbq('consent', permitido ? 'grant' : 'revoke');
+      }
+      setAllowed(permitido);
+    };
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === CONSENT_STORAGE_KEY) evaluate();
+      // `key` nulo: outra aba limpou o armazenamento inteiro.
+      if (event.key === null || event.key === CONSENT_STORAGE_KEY) evaluate();
     };
     const onCustom = (): void => evaluate();
     window.addEventListener('storage', onStorage);
@@ -36,7 +45,6 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   }, []);
 
   if (!pixelId) return null;
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV !== 'production') return null;
   if (!allowed) return null;
 
   return (

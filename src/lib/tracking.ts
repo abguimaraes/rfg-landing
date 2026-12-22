@@ -9,19 +9,11 @@
 
 import type { EventName, EventParams } from '@/types/analytics';
 import { hasConsent } from '@/lib/consent';
-
-function isProductionEnv(): boolean {
-  // Em build server-side `process.env.NEXT_PUBLIC_VERCEL_ENV` chega como 'production'
-  // somente no deploy de prod do Vercel. Em preview/dev fica 'preview' ou undefined.
-  if (typeof process !== 'undefined' && process.env) {
-    return process.env.NEXT_PUBLIC_VERCEL_ENV === 'production';
-  }
-  return false;
-}
+import { isProductionSite } from '@/lib/environment';
 
 /**
  * Dispara um evento de tracking nas plataformas configuradas.
- * - GA4: sempre que carregado (gated por consent analytics no carregamento).
+ * - GA4: somente com consent analytics aceito, no carregamento e em cada envio.
  * - Meta Pixel: somente eventos de conversão e com consent marketing aceito.
  * - Vercel Analytics: passa-through.
  * - Em dev/preview: `console.debug` em vez de chamadas reais.
@@ -30,15 +22,15 @@ export function trackEvent<E extends EventName>(name: E, params: EventParams[E])
   if (typeof window === 'undefined') return;
 
   // Dev/preview guard — não polui métricas reais.
-  if (!isProductionEnv()) {
+  if (!isProductionSite()) {
     if (process.env.NODE_ENV !== 'test') {
       console.debug('[tracking:dev]', name, params);
     }
     return;
   }
 
-  // GA4
-  if (typeof window.gtag === 'function') {
+  // GA4: confere a cada envio, porque o script segue na memória depois de uma recusa.
+  if (typeof window.gtag === 'function' && hasConsent('analytics')) {
     window.gtag('event', name, params as Record<string, unknown>);
   }
 

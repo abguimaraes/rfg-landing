@@ -12,6 +12,7 @@ describe('trackEvent — FR-044', () => {
   });
 
   it('dispara em GA4 com nome e params', () => {
+    setConsent({ analytics: true, marketing: false });
     trackEvent('cta_click', {
       category: 'hero',
       label: 'Hero CTA',
