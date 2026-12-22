@@ -9,15 +9,7 @@
 
 import type { EventName, EventParams } from '@/types/analytics';
 import { hasConsent } from '@/lib/consent';
-
-function isProductionEnv(): boolean {
-  // Em build server-side `process.env.NEXT_PUBLIC_VERCEL_ENV` chega como 'production'
-  // somente no deploy de prod do Vercel. Em preview/dev fica 'preview' ou undefined.
-  if (typeof process !== 'undefined' && process.env) {
-    return process.env.NEXT_PUBLIC_VERCEL_ENV === 'production';
-  }
-  return false;
-}
+import { isProductionSite } from '@/lib/environment';
 
 /**
  * Dispara um evento de tracking nas plataformas configuradas.
@@ -30,7 +22,7 @@ export function trackEvent<E extends EventName>(name: E, params: EventParams[E])
   if (typeof window === 'undefined') return;
 
   // Dev/preview guard — não polui métricas reais.
-  if (!isProductionEnv()) {
+  if (!isProductionSite()) {
     if (process.env.NODE_ENV !== 'test') {
       console.debug('[tracking:dev]', name, params);
     }

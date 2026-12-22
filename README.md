@@ -76,7 +76,7 @@ Copie `.env.local.example` para `.env.local` e preencha. As variáveis prefixada
 | `NEXT_PUBLIC_ENABLE_CONSENT_BANNER` | Toggle banner LGPD | Default `true` |
 | `NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS` | Toggle Vercel Analytics | Default `true` |
 
-> **R5 (Risco):** GA4/Pixel só carregam quando `process.env.VERCEL_ENV === 'production'` (ou hostname bate com `NEXT_PUBLIC_SITE_URL`). Em preview/dev, eventos são apenas `console.log` (debug). Implementação completa virá na Story 1.7.
+> **R5 (Risco):** GA4/Pixel só carregam quando o endereço aberto bate com `NEXT_PUBLIC_SITE_URL`, com ou sem `www` (ou `NEXT_PUBLIC_VERCEL_ENV === 'production'`, na Vercel), e só depois do consentimento da categoria. `NEXT_PUBLIC_GA4_ID` e `NEXT_PUBLIC_META_PIXEL_ID` precisam existir **no momento do build**, em qualquer hospedagem: sem elas nada é medido. Em preview/dev, eventos são apenas `console.debug`.
 
 ---
 

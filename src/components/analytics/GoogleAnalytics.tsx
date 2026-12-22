@@ -1,4 +1,9 @@
+'use client';
+
 import Script from 'next/script';
+import { useEffect, useState } from 'react';
+import { hasConsent, CONSENT_STORAGE_KEY } from '@/lib/consent';
+import { isProductionSite } from '@/lib/environment';
 
 export interface GoogleAnalyticsProps {
   /** GA4 Measurement ID — `G-XXXXXXXXXX`. */
@@ -8,17 +13,30 @@ export interface GoogleAnalyticsProps {
 /**
  * GA4 loader — Story 1.2 (AC-11, FR-041, FR-048).
  *
- * Só monta os scripts em **produção** (`NEXT_PUBLIC_VERCEL_ENV === 'production'`)
- * com `gaId` presente — mitigação Risco R5. Carrega via `afterInteractive` e
- * configura `anonymize_ip: true` por padrão (interpretação conservadora LGPD).
- *
- * Observação: em modo conservador, GA4 pode ser carregado sem consent explícito
- * (com IP anonimizado). Para opt-in total, basta gatear via `hasConsent('analytics')`
- * no consumidor — manter aqui flexível para o ConsentBanner orquestrar.
+ * **Gate:** só monta os scripts no site de produção, com `gaId` presente E
+ * `consent.analytics === true`, como prometem o banner e a Política de
+ * Privacidade (seção 8, "opt-in"). Reage à decisão do visitante do mesmo jeito
+ * que o `MetaPixel`. Mantém `anonymize_ip: true`.
  */
 export function GoogleAnalytics({ gaId }: GoogleAnalyticsProps) {
-  if (!gaId) return null;
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV !== 'production') return null;
+  const [allowed, setAllowed] = useState<boolean>(false);
+
+  useEffect(() => {
+    const evaluate = (): void => setAllowed(isProductionSite() && hasConsent('analytics'));
+    evaluate();
+
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === CONSENT_STORAGE_KEY) evaluate();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('rfg-consent-change', evaluate);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('rfg-consent-change', evaluate);
+    };
+  }, []);
+
+  if (!gaId || !allowed) return null;
 
   return (
     <>

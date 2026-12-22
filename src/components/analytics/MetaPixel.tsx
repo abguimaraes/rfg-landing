@@ -3,6 +3,7 @@
 import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import { hasConsent, CONSENT_STORAGE_KEY } from '@/lib/consent';
+import { isProductionSite } from '@/lib/environment';
 
 export interface MetaPixelProps {
   /** Meta Pixel ID — string numérica do Business Manager. */
@@ -20,7 +21,7 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   const [allowed, setAllowed] = useState<boolean>(false);
 
   useEffect(() => {
-    const evaluate = (): void => setAllowed(hasConsent('marketing'));
+    const evaluate = (): void => setAllowed(isProductionSite() && hasConsent('marketing'));
     evaluate();
 
     const onStorage = (event: StorageEvent): void => {
@@ -36,7 +37,6 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   }, []);
 
   if (!pixelId) return null;
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV !== 'production') return null;
   if (!allowed) return null;
 
   return (
