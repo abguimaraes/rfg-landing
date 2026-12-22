@@ -32,10 +32,10 @@ const WHATSAPP_KEYS: WhatsAppMessageKey[] = [
 
 /**
  * Página interna de smoke visual dos primitives da Story 1.2.
- * Gated server-side: 404 em produção (NUNCA expor em prod).
+ * Gated server-side: 404 em qualquer build de produção, inclusive prévia (NUNCA expor em prod).
  */
 export default function DevComponentsPage() {
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production') {
     notFound();
   }
 
